@@ -3831,6 +3831,10 @@ Repeat_XFormItem.isAddButtonVisible = function () {
 	return (this.getParentItem().getParentItem().getAlwaysShowAddButton() || Repeat_XFormItem.isLastRow.call(this) || !(Repeat_XFormItem.haveAnyRows.call(this)));
 }
 
+Repeat_XFormItem.isExtraTextVisible = function () {
+	return (Repeat_XFormItem.isLastRow.call(this) || (this.getParentItem().getInstanceCount() === 0 && this.getParentItem().instanceNum === 0));
+}
+
 Repeat_XFormItem.prototype.getRemoveButton = function () {
 	if(!this.removeButton) {
 		this.removeButton = {
@@ -3917,6 +3921,39 @@ Repeat_XFormItem.prototype.moveDownButton = {
 	forceUpdate:true
 }
 
+Repeat_XFormItem.prototype.getExtraText = function() {
+	if (!this.extraText) {
+		var extraTextProp = this.getInheritedProperty("extraText");
+		if (!extraTextProp) {
+			return null;
+		}
+
+		var extraText = {
+			type: _OUTPUT_,
+			value: extraTextProp.value,
+			colSpan: "*",
+		};
+		if (extraTextProp.cssClass) {
+			extraText.containerCssClass = extraTextProp.cssClass;
+		}
+		var extraTextPropWidth = extraTextProp.width || "*";
+		extraText.width = extraTextPropWidth;
+
+		var group = {
+			type: _GROUP_,
+			colSpan: 2,
+			numCols: 2,
+			colSizes: [extraTextPropWidth, "*"],
+			items: [ extraText ],
+			visibilityChecks: [Repeat_XFormItem.isExtraTextVisible],
+			visibilityChangeEventSources: [this.getRefPath()]
+		}
+
+		this.extraText = group;
+	}
+	return this.extraText;
+}
+
 Repeat_XFormItem.groupVisibilityCheck = function () {
 	return ( (this.instanceNum < this.getNumberToShow()) || (this.instanceNum < this.getInstanceCount()) || (this.instanceNum==0));	
 }
@@ -3973,6 +4010,19 @@ Repeat_XFormItem.prototype.initializeItems = function () {
 	if (this.getShowMoveDownButton()) {
 		group.items[group.items.length] = this.getMoveDownButton();
 		group.numCols++;
+	}
+	var extraText = this.getInheritedProperty("extraText");
+	if (extraText) {
+		var _cell_spacer_ = {
+			type: _CELL_SPACER_,
+			visibilityChecks: [Repeat_XFormItem.isExtraTextVisible],
+			visibilityChangeEventSources: [this.getRefPath()]
+		};
+		group.items[group.items.length] = _cell_spacer_;
+		var extraTextOutput = this.getExtraText();
+		if (extraTextOutput) {
+			group.items[group.items.length] = extraTextOutput;
+		}
 	}
 
 	// save off the original items in the group
